@@ -11,6 +11,7 @@ import { Input } from './Input.js';
 import { FpsMeter, resolveQuality } from './Perf.js';
 import { Renderer } from '../render/Renderer.js';
 import { Preview } from '../render/Preview.js';
+import { preloadModels } from '../render/ModelCache.js';
 import { UI } from '../ui/UI.js';
 import { HUD } from '../ui/hud.js';
 import { setUiAudio } from '../ui/components.js';
@@ -49,6 +50,10 @@ export class Game {
     this.renderer = new Renderer(this.canvas, this.settings);
     if (this.renderer.failed) { this._showGlError(); return; }
     this.quality = resolveQuality(this.settings);
+
+    // Pré-carrega os modelos 3D (.glb gerados no Blender). Se falharem, o jogo
+    // usa os modelos procedurais como fallback — não bloqueia a inicialização.
+    try { await preloadModels(); } catch (e) { console.warn('[PULSAR] modelos .glb', e); }
 
     this.input = new Input(this.settings, this.canvas);
     this.fps = new FpsMeter();

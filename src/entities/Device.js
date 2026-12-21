@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { solidMat, glowMat } from '../render/materials.js';
 import { COSMETIC_BY_ID } from '../data/cosmetics.js';
+import { cloneWeapon } from '../render/ModelCache.js';
 
 function skinColor(def, skinId) {
   const sk = skinId && COSMETIC_BY_ID[skinId];
@@ -14,8 +15,23 @@ function skinColor(def, skinId) {
 // lançador, lâmina de energia, escudo), estilizadas como equipamento de LUZ,
 // com cor viva do item/skin. Original — não reproduz modelos/marcas de terceiros.
 export function buildDeviceModel(def, skinId = null, { scale = 1, glow = 1 } = {}) {
-  const g = new THREE.Group();
   const col = skinColor(def, skinId);
+
+  // 1) Modelo suave vindo do Blender (.glb), se disponível.
+  const glb = cloneWeapon(def.model, col, glow);
+  if (glb) {
+    const wrap = new THREE.Group();
+    glb.rotation.y = Math.PI;          // alinha o cano para +Z (convenção do jogo)
+    wrap.add(glb);
+    wrap.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(glb);
+    wrap.scale.setScalar(scale);
+    wrap.userData.muzzle = new THREE.Vector3(0, (box.min.y + box.max.y) / 2, box.max.z).multiplyScalar(scale);
+    return wrap;
+  }
+
+  // 2) Fallback procedural (formas em blocos) — usado se o .glb não carregar.
+  const g = new THREE.Group();
   const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
   // Pintura CHAPADA e forte (estilo arena shooter): branco + cor viva + mecânica
   // escura. Quase nada de neon — só a ponta emissora brilha de leve.
