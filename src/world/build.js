@@ -1,17 +1,20 @@
 // build.js — utilitarios de construcao de cenario (caixas com colisor, rampas,
 // faixas de luz). Mantem a geometria dos mapas separada dos objetos instanciados.
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { solidMat, glowMat } from '../render/materials.js';
 
 // Caixa solida que opcionalmente registra um colisor AABB.
 // `neon`: cor das arestas brilhantes (contorno neon). Se true, usa ctx.accent.
-export function addBox(ctx, { x = 0, y = 0, z = 0, w = 1, h = 1, d = 1, color = 0x2b3a5e, mat, collide = true, emissive = 0, rough = 0.8, metal = 0.1, receive = true, neon = false }) {
+// `round`: cantos arredondados (bloco macio, estilo arena) — sem contorno neon.
+export function addBox(ctx, { x = 0, y = 0, z = 0, w = 1, h = 1, d = 1, color = 0x2b3a5e, mat, collide = true, emissive = 0, rough = 0.8, metal = 0.1, receive = true, neon = false, round = false }) {
   const material = mat || (emissive ? glowMat(color, emissive) : solidMat(color, { rough, metal }));
-  const mesh = new THREE.Mesh(getBoxGeo(w, h, d), material);
+  const geo = round ? _roundGeo(w, h, d) : getBoxGeo(w, h, d);
+  const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(x, y + h / 2, z);
   mesh.castShadow = true;
   mesh.receiveShadow = receive;
-  mesh.userData.structural = !emissive && !mat; // caixa sólida -> ganha contorno neon
+  mesh.userData.structural = !emissive && !mat && !round; // caixa reta sólida -> ganha contorno neon
   ctx.group.add(mesh);
   if (neon) neonEdges(ctx, mesh, neon === true ? (ctx.accent || 0x22d3ee) : neon);
   if (collide) {
@@ -78,6 +81,19 @@ export function getBoxGeo(w, h, d) {
 export function clearGeoCache() {
   for (const g of _geoCache.values()) g.dispose();
   _geoCache.clear();
+  for (const g of _roundCache.values()) g.dispose();
+  _roundCache.clear();
+}
+
+// Geometria de caixa ARREDONDADA (cache por tamanho).
+const _roundCache = new Map();
+function _roundGeo(w, h, d) {
+  const key = `r${w.toFixed(2)}:${h.toFixed(2)}:${d.toFixed(2)}`;
+  if (!_roundCache.has(key)) {
+    const r = Math.min(w, h, d) * 0.16;
+    _roundCache.set(key, new RoundedBoxGeometry(w, h, d, 3, r));
+  }
+  return _roundCache.get(key);
 }
 
 const ONE = new THREE.Vector3(1, 1, 1);

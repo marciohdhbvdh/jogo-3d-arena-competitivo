@@ -24,7 +24,7 @@ export function build(ctx, tema, quality, size) {
 
   // Coberturas táticas baixas (blocos) espalhadas simetricamente.
   for (const [cx, cz] of [[-10, 8], [10, 8], [-10, -8], [10, -8], [0, 14], [0, -14], [-16, 0], [16, 0]]) {
-    addBox(ctx, { x: cx, y: 0, z: cz, w: 3.2, h: 1.6, d: 1.4, color: 0x44553e });
+    addBox(ctx, { x: cx, y: 0, z: cz, w: 3.2, h: 1.6, d: 1.4, color: S, round: true, rough: 0.6 });
     addStrip(ctx, { x: cx, y: 1.64, z: cz, w: 3, d: 0.12, color: A });
   }
 

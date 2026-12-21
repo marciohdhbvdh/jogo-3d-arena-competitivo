@@ -26,9 +26,9 @@ export function build(ctx, tema, quality, size) {
   }
 
   // Plataformas modulares escalonadas no centro.
-  addBox(ctx, { x: 0, y: 0, z: 0, w: 8, h: 0.8, d: 8, color: 0x2c2858 });
-  addBox(ctx, { x: 0, y: 0.8, z: -3, w: 4, h: 0.8, d: 2, color: 0x332c66 });
-  addBox(ctx, { x: 0, y: 0.8, z: 3, w: 4, h: 0.8, d: 2, color: 0x332c66 });
+  addBox(ctx, { x: 0, y: 0, z: 0, w: 8, h: 0.8, d: 8, color: S, round: true, rough: 0.6 });
+  addBox(ctx, { x: 0, y: 0.8, z: -3, w: 4, h: 0.8, d: 2, color: tema.chao, round: true, rough: 0.55 });
+  addBox(ctx, { x: 0, y: 0.8, z: 3, w: 4, h: 0.8, d: 2, color: tema.chao, round: true, rough: 0.55 });
   addStrip(ctx, { x: 0, y: 0.05, z: 0, w: 7.8, d: 0.1, color: A });
 
   // Paredes holográficas semitransparentes (sem colisor — passáveis? Não:
