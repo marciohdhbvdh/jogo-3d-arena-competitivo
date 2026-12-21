@@ -1,0 +1,14 @@
+# Dependências e build
+node_modules/
+dist/
+
+# Logs e temporários
+*.log
+.DS_Store
+.vite/
+
+# Ambiente / segredos (nunca versionar)
+.env
+.env.*
+*.pem
+*.key

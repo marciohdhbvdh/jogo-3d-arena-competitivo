@@ -1,0 +1,21 @@
+{
+  "name": "pulsar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PULSAR — jogo de arena de esporte de marcacao luminosa em primeira pessoa (local, WebGL/Three.js).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173",
+    "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "@fontsource/baloo-2": "^5.3.1",
+    "@fontsource/rajdhani": "^5.3.1",
+    "three": "0.160.1"
+  },
+  "devDependencies": {
+    "vite": "5.4.11"
+  }
+}
