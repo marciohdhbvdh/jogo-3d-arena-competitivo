@@ -3,6 +3,7 @@
 // painéis claros), capacete liso com visor envolvente e acentos luminosos.
 // Animação procedural: parado, caminhar, correr, pular, cair, aterrissar, deslizar.
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { solidMat, glowMat } from '../render/materials.js';
 import { CHAR_BY_ID } from '../data/characters.js';
 
@@ -38,6 +39,13 @@ export class PlayerModel {
   }
   _ball(r, mat) {
     const g = new THREE.SphereGeometry(r, 16, 12);
+    this._geos.push(g);
+    return new THREE.Mesh(g, mat);
+  }
+  // Bloco ARREDONDADO (estilo Roblox/arena): cantos macios, volume cheio.
+  _rbox(w, h, d, mat, radius = null) {
+    const r = radius ?? Math.min(w, h, d) * 0.28;
+    const g = new RoundedBoxGeometry(w, h, d, 3, r);
     this._geos.push(g);
     return new THREE.Mesh(g, mat);
   }
@@ -81,20 +89,20 @@ export class PlayerModel {
     pelvis.position.y = P.legLen;
     g.add(pelvis); this.pelvis = pelvis;
 
-    // Quadril arredondado.
-    const hip = this._cap(P.torsoW * 0.46, P.torsoH * 0.12, matDark, 1.25, 0.9);
-    hip.rotation.z = Math.PI / 2; hip.position.y = 0.02; pelvis.add(hip);
+    // Quadril (bloco arredondado).
+    const hip = this._rbox(P.torsoW * 0.92, P.torsoH * 0.34, P.torsoD * 0.92, matDark);
+    hip.position.y = 0.04; pelvis.add(hip);
 
     // ---- Torso (cápsula larga, dois tons) ----
     const torso = new THREE.Group();
     torso.position.y = P.torsoH * 0.5 + 0.04;
     pelvis.add(torso); this.torso = torso;
 
-    const chestCore = this._cap(P.torsoW * 0.5, P.torsoH * 0.56, matSuit, 1.15, 0.78);
+    const chestCore = this._rbox(P.torsoW * 1.02, P.torsoH, P.torsoD, matSuit);
     torso.add(chestCore);
-    // Peitoral claro.
-    const plate = this._cap(P.torsoW * 0.4, P.torsoH * 0.4, matPanel, 1.0, 0.5);
-    plate.position.set(0, P.torsoH * 0.05, P.torsoD * 0.42); plate.scale.z = 0.4; torso.add(plate);
+    // Peitoral claro (placa frontal).
+    const plate = this._rbox(P.torsoW * 0.72, P.torsoH * 0.6, P.torsoD * 0.5, matPanel);
+    plate.position.set(0, P.torsoH * 0.06, P.torsoD * 0.5); torso.add(plate);
     // Emblema luminoso.
     const emblem = new THREE.Mesh(new THREE.OctahedronGeometry(P.torsoW * 0.16, 0), matGlow);
     this._geos.push(emblem.geometry);
@@ -106,26 +114,21 @@ export class PlayerModel {
     belt.rotation.x = Math.PI / 2; belt.scale.set(1.15, 0.78, 1); belt.position.y = -P.torsoH * 0.42; torso.add(belt);
 
     // ---- Pescoço + cabeça ----
-    const neck = this._cap(P.headR * 0.42, P.headR * 0.3, matDark);
+    const neck = this._rbox(P.headR * 0.8, P.headR * 0.34, P.headR * 0.8, matDark);
     neck.position.y = P.torsoH * 0.5; torso.add(neck);
     const head = new THREE.Group();
-    head.position.y = P.torsoH * 0.5 + P.headR * 0.9; torso.add(head); this.head = head;
-    const helmet = this._ball(P.headR, matHelmet);
-    helmet.scale.set(1, 1.02, 1.04); head.add(helmet);
-    // Visor envolvente (vidro escuro) — calota frontal.
-    const visorG = new THREE.SphereGeometry(P.headR * 1.02, 20, 12, Math.PI * 0.72, Math.PI * 0.56, Math.PI * 0.32, Math.PI * 0.42);
-    this._geos.push(visorG);
-    const visor = new THREE.Mesh(visorG, matGlass); head.add(visor);
-    // Linha luminosa do visor.
-    const vlineG = new THREE.TorusGeometry(P.headR * 0.62, 0.02, 8, 24, Math.PI);
-    this._geos.push(vlineG);
-    const vline = new THREE.Mesh(vlineG, matGlow);
-    vline.rotation.set(Math.PI * 0.5, 0, 0); vline.position.set(0, P.headR * 0.12, P.headR * 0.78);
-    vline.scale.set(1, 0.5, 1); head.add(vline);
-    // Olhos.
+    head.position.y = P.torsoH * 0.5 + P.headR * 1.05; torso.add(head); this.head = head;
+    // Cabeça cúbica arredondada (estilo Roblox), um pouco mais larga que alta.
+    const hW = P.headR * 1.7, hH = P.headR * 1.5, hD = P.headR * 1.6;
+    const skull = this._rbox(hW, hH, hD, matHelmet, P.headR * 0.34);
+    head.add(skull);
+    // Faixa/visor de cor na frente.
+    const band = this._rbox(hW * 0.9, hH * 0.34, hD * 0.5, matGlass, hH * 0.14);
+    band.position.set(0, hH * 0.08, hD * 0.5); head.add(band);
+    // Olhos luminosos sobre a faixa.
     for (const s of [-1, 1]) {
-      const eye = this._ball(P.headR * 0.1, matEye);
-      eye.position.set(s * P.headR * 0.32, P.headR * 0.08, P.headR * 0.92); head.add(eye);
+      const eye = this._rbox(hW * 0.14, hH * 0.14, 0.03, matEye, hW * 0.05);
+      eye.position.set(s * hW * 0.24, hH * 0.08, hD * 0.62); head.add(eye);
     }
 
     // ---- Braços ----
@@ -149,33 +152,32 @@ export class PlayerModel {
 
   _arm(P, matSuit, matPanel, matGlove, matDark) {
     const root = new THREE.Group();
-    const shoulder = this._ball(P.armR * 1.5, matPanel); root.add(shoulder);
-    const upLen = P.torsoH * 0.52;
-    const upper = this._cap(P.armR, upLen, matSuit); upper.position.y = -upLen * 0.5 - P.armR; root.add(upper);
-    const elbow = new THREE.Group(); elbow.position.y = -(upLen + P.armR * 2); root.add(elbow);
-    elbow.add(this._ball(P.armR * 1.05, matDark));
-    const loLen = P.torsoH * 0.46;
-    const lower = this._cap(P.armR * 0.92, loLen, matPanel); lower.position.y = -loLen * 0.5 - P.armR; elbow.add(lower);
-    const hand = this._ball(P.armR * 1.15, matGlove); hand.position.y = -(loLen + P.armR * 1.6); hand.scale.set(1, 1.1, 1.2); elbow.add(hand);
+    const aw = P.armR * 2.1, ad = P.armR * 2.1;        // braços encorpados
+    const shoulder = this._rbox(aw * 1.1, aw * 0.6, ad * 1.1, matPanel, aw * 0.3);
+    shoulder.position.y = P.armR * 0.1; root.add(shoulder);
+    const upLen = P.torsoH * 0.56;
+    const upper = this._rbox(aw, upLen, ad, matSuit); upper.position.y = -upLen * 0.5 - P.armR * 0.3; root.add(upper);
+    const elbow = new THREE.Group(); elbow.position.y = -(upLen + P.armR * 0.4); root.add(elbow);
+    const loLen = P.torsoH * 0.5;
+    const lower = this._rbox(aw * 0.92, loLen, ad * 0.92, matPanel); lower.position.y = -loLen * 0.5; elbow.add(lower);
+    const hand = this._rbox(aw * 1.02, aw * 0.8, ad * 1.05, matGlove, aw * 0.32);
+    hand.position.y = -(loLen + aw * 0.3); elbow.add(hand);
     return { root, upper, elbow, lower };
   }
 
   _leg(P, matSuit, matPanel, matBoot, matDark, matGlow) {
     const root = new THREE.Group();
-    root.add(this._ball(P.legR * 1.25, matDark));
-    const upLen = P.legLen * 0.5;
-    const upper = this._cap(P.legR, upLen, matSuit); upper.position.y = -upLen * 0.5 - P.legR; root.add(upper);
-    const knee = new THREE.Group(); knee.position.y = -(upLen + P.legR * 2); root.add(knee);
-    knee.add(this._ball(P.legR * 1.02, matDark));
-    const loLen = P.legLen * 0.44;
-    const lower = this._cap(P.legR * 0.9, loLen, matPanel); lower.position.y = -loLen * 0.5 - P.legR; knee.add(lower);
-    // Bota arredondada + faixa luminosa.
-    const boot = this._cap(P.legR * 1.05, P.legR * 0.6, matBoot, 1.1, 1.9);
-    boot.rotation.x = Math.PI / 2; boot.position.set(0, -(loLen + P.legR * 1.4), P.legR * 0.6); knee.add(boot);
-    const stripeG = new THREE.TorusGeometry(P.legR * 0.9, 0.018, 6, 16);
-    this._geos.push(stripeG);
-    const stripe = new THREE.Mesh(stripeG, matGlow);
-    stripe.position.y = -(loLen * 0.5); stripe.rotation.x = Math.PI / 2; stripe.scale.set(1, 0.7, 1); knee.add(stripe);
+    const lw = P.legR * 2.2, ld = P.legR * 2.2;        // pernas encorpadas
+    const upLen = P.legLen * 0.52;
+    const upper = this._rbox(lw, upLen, ld, matSuit); upper.position.y = -upLen * 0.5; root.add(upper);
+    const knee = new THREE.Group(); knee.position.y = -(upLen + P.legR * 0.2); root.add(knee);
+    const loLen = P.legLen * 0.46;
+    const lower = this._rbox(lw * 0.94, loLen, ld * 0.94, matSuit); lower.position.y = -loLen * 0.5; knee.add(lower);
+    // Bota: bloco arredondado que avança à frente + faixa luminosa.
+    const boot = this._rbox(lw * 1.02, lw * 0.7, ld * 1.5, matBoot, lw * 0.3);
+    boot.position.set(0, -(loLen + lw * 0.25), ld * 0.35); knee.add(boot);
+    const stripe = this._rbox(lw * 1.04, lw * 0.14, ld * 1.0, matGlow, lw * 0.06);
+    stripe.position.set(0, -(loLen * 0.55), 0); knee.add(stripe);
     return { root, upper, knee, lower };
   }
 

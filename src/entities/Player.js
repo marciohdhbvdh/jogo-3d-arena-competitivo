@@ -4,6 +4,7 @@
 // equipamentos luminosos (disparo, carga, rajada, recarga, escudo).
 import * as THREE from 'three';
 import { buildDeviceModel } from './Device.js';
+import { hasWeapon } from '../render/ModelCache.js';
 import { DEVICE_BY_ID } from '../data/devices.js';
 import { CHAR_BY_ID } from '../data/characters.js';
 import { solidMat as solidMatLocal, glowMat as glowMatLocal } from '../render/materials.js';
@@ -100,11 +101,18 @@ export class Player {
     this.vmHand.clear();
     const d = this.devices[this.cur];
     const skin = this.profile.data.loadout.skins[d.id] || null;
-    const model = buildDeviceModel(d, skin, { scale: 1.45, glow: 0.42 });
-    // Mantido abaixo-direita e levemente girado p/ mostrar o PERFIL da arma
-    // (não a traseira), estilo arena shooter.
-    model.position.set(0.34, -0.46, -0.78);
-    model.rotation.set(0.06, Math.PI + 0.32, 0.02);
+    const isGlb0 = hasWeapon(d.model);
+    const model = buildDeviceModel(d, skin, { scale: isGlb0 ? 0.62 : 1.45, glow: isGlb0 ? 0.28 : 0.42 });
+    // Pose de arena shooter: abaixo-direita, cano para frente (-Z) e leve giro
+    // para mostrar o PERFIL. Modelos .glb são centralizados no volume, então
+    // usam uma pose um pouco diferente dos procedurais (mais recuada/menor).
+    if (model.userData.isGlb) {
+      model.position.set(0.30, -0.42, -0.74);
+      model.rotation.set(0.05, Math.PI + 0.22, 0.02);
+    } else {
+      model.position.set(0.34, -0.46, -0.78);
+      model.rotation.set(0.06, Math.PI + 0.32, 0.02);
+    }
     this.vmHand.add(model);
     this.curModel = model;
 

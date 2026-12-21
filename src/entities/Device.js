@@ -24,9 +24,15 @@ export function buildDeviceModel(def, skinId = null, { scale = 1, glow = 1 } = {
     glb.rotation.y = Math.PI;          // alinha o cano para +Z (convenção do jogo)
     wrap.add(glb);
     wrap.updateMatrixWorld(true);
+    // Centraliza o modelo no próprio volume → pivô previsível (centro geométrico),
+    // para o enquadramento no viewmodel e na vitrine ser consistente.
     const box = new THREE.Box3().setFromObject(glb);
+    const c = box.getCenter(new THREE.Vector3());
+    glb.position.sub(c);
+    const halfZ = (box.max.z - box.min.z) / 2;
     wrap.scale.setScalar(scale);
-    wrap.userData.muzzle = new THREE.Vector3(0, (box.min.y + box.max.y) / 2, box.max.z).multiplyScalar(scale);
+    wrap.userData.muzzle = new THREE.Vector3(0, 0, halfZ).multiplyScalar(scale);
+    wrap.userData.isGlb = true;
     return wrap;
   }
 
